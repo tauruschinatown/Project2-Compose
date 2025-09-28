@@ -1,0 +1,37 @@
+name: project2-ci
+
+services:
+  docker:
+    image: docker:26-dind
+    privileged: true
+    environment:
+      - DOCKER_TLS_CERTDIR=/certs
+    volumes:
+      - docker_data:/var/lib/docker
+      - docker_certs:/certs
+    networks: [ci_net]
+
+  jenkins:
+    build: ./jenkins
+    ports:
+      - "8080:8080"
+      - "50000:50000"
+    environment:
+      - DOCKER_HOST=tcp://docker:2376
+      - DOCKER_CERT_PATH=/certs/client
+      - DOCKER_TLS_VERIFY=1
+    depends_on:
+      - docker
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - docker_certs:/certs/client:ro
+    networks: [ci_net]
+
+volumes:
+  jenkins_home:
+  docker_data:
+  docker_certs:
+
+networks:
+  ci_net:
+
